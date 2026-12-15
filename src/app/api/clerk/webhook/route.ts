@@ -45,7 +45,6 @@ async function upsertUser(data: ClerkUserPayload) {
       firstName: data.first_name ?? null,
       lastName: data.last_name ?? null,
       imageUrl: data.image_url ?? null,
-      archivedAt: null,
     },
     create: {
       clerkUserId: data.id,
@@ -55,9 +54,8 @@ async function upsertUser(data: ClerkUserPayload) {
       imageUrl: data.image_url ?? null,
       profile: {
         create: {
-          displayName: [data.first_name, data.last_name]
-            .filter(Boolean)
-            .join(" ") || null,
+          displayName:
+            [data.first_name, data.last_name].filter(Boolean).join(" ") || null,
           avatarUrl: data.image_url ?? null,
         },
       },
@@ -69,7 +67,23 @@ async function upsertUser(data: ClerkUserPayload) {
 }
 
 export async function POST(request: NextRequest) {
-  const event = await verifyWebhook(request)
+  if (!process.env.CLERK_WEBHOOK_SIGNING_SECRET?.trim()) {
+    return NextResponse.json(
+      { error: "Webhook indisponible." },
+      { status: 503 },
+    )
+  }
+
+  let event: Awaited<ReturnType<typeof verifyWebhook>>
+
+  try {
+    event = await verifyWebhook(request)
+  } catch {
+    return NextResponse.json(
+      { error: "Signature de webhook invalide." },
+      { status: 400 },
+    )
+  }
 
   if (event.type === "user.created" || event.type === "user.updated") {
     await upsertUser(event.data as ClerkUserPayload)

@@ -24,7 +24,7 @@ another service worker.
 
 ## Environment Variables
 
-Required locally and in Vercel:
+Local development (Stripe test keys):
 
 ```env
 STRIPE_SECRET_KEY=sk_test_xxxxx
@@ -32,6 +32,30 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_xxxxx
 STRIPE_WEBHOOK_SECRET=whsec_xxxxx
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
+
+For Vercel Production, set both `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_APP_URL`
+to `https://megvieparis.com`, then redeploy. Live payments ignore localhost and
+private-network return origins and fall back to this public HTTPS domain.
+Test-mode development uses the actual local request origin, including its port;
+test-mode Vercel previews use their deployment URL.
+
+## Payment Return
+
+- New Checkout sessions return to `/donate/merci?session_id={CHECKOUT_SESSION_ID}`.
+- The public French confirmation page supports guests and members, verifies the
+  session server-side, shows a persistent result and links back to the homepage.
+- A paid Stripe session confirms payment even before webhook delivery. Only the
+  webhook writes the ledger; visiting the return page never creates a donation.
+- Pending results are rechecked up to eight times. Network errors offer a manual
+  retry. Missing references, unpaid sessions and cancellation never imply success.
+- Legacy homepage and `/donate` return parameters forward to the confirmation
+  page. The status endpoint looks up the app checkout before querying Stripe and
+  returns only payment status and amount, without donor identity or card data.
+- Status responses are private/non-cacheable. The confirmation page is noindex
+  and sends no referrer containing the session URL.
+- Existing Stripe sessions keep their saved return URLs. Deploy this change
+  before creating new live sessions. Existing payments are not changed or charged
+  again. No database migration or webhook configuration change is needed.
 
 Optional:
 

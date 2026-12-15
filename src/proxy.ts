@@ -9,21 +9,34 @@ const isProtectedRoute = createRouteMatcher([
   "/api/member(.*)",
 ])
 
-export default clerkMiddleware(async (auth, request) => {
-  if (isProtectedRoute(request)) {
-    const authState = await auth()
+export default clerkMiddleware(
+  async (auth, request) => {
+    if (isProtectedRoute(request)) {
+      const authState = await auth()
 
-    if (!authState.userId && !request.nextUrl.pathname.startsWith("/api/")) {
-      const signInUrl = new URL("/connexion", request.url)
-      const nextPath = `${request.nextUrl.pathname}${request.nextUrl.search}`
-      signInUrl.searchParams.set("next", nextPath)
+      if (!authState.userId && request.nextUrl.pathname.startsWith("/api/")) {
+        return NextResponse.json(
+          { error: "Authentification requise." },
+          { status: 401, headers: { "Cache-Control": "private, no-store" } },
+        )
+      }
 
-      return NextResponse.redirect(signInUrl)
+      if (!authState.userId) {
+        const signInUrl = new URL("/connexion", request.url)
+        const nextPath = `${request.nextUrl.pathname}${request.nextUrl.search}`
+        signInUrl.searchParams.set("next", nextPath)
+
+        return NextResponse.redirect(signInUrl)
+      }
+
+      await auth.protect()
     }
-
-    await auth.protect()
-  }
-})
+  },
+  {
+    signInUrl: "/connexion",
+    signUpUrl: "/inscription",
+  },
+)
 
 export const config = {
   matcher: [

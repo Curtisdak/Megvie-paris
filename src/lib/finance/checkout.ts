@@ -18,6 +18,7 @@ import {
   normalizeCurrency,
 } from "@/lib/finance/config"
 import { getActiveDonationCategory } from "@/lib/finance/categories"
+import { isCheckoutSessionId } from "./checkout-result"
 import {
   getDonationDisplayName,
   getOrCreateStripeCustomer,
@@ -97,9 +98,10 @@ async function getOptionalDonationUser() {
       imageUrl: clerkUser.imageUrl ?? null,
       profile: {
         create: {
-          displayName: [clerkUser.firstName, clerkUser.lastName]
-            .filter(Boolean)
-            .join(" ") || null,
+          displayName:
+            [clerkUser.firstName, clerkUser.lastName]
+              .filter(Boolean)
+              .join(" ") || null,
           avatarUrl: clerkUser.imageUrl ?? null,
         },
       },
@@ -126,7 +128,10 @@ function parseAmount(input: CheckoutInput) {
   return eurosToCents(input.amount)
 }
 
-export async function createDonationCheckout(input: CheckoutInput, request: NextRequest) {
+export async function createDonationCheckout(
+  input: CheckoutInput,
+  request: NextRequest,
+) {
   const ip = getClientIp(request)
   const rateLimit = checkRateLimit(`donation-checkout:${ip}`, {
     limit: 12,
@@ -164,7 +169,9 @@ export async function createDonationCheckout(input: CheckoutInput, request: Next
   }
 
   const categoryLookup =
-    cleanText(input.categoryId, 80) || cleanText(input.categorySlug, 80) || "autre"
+    cleanText(input.categoryId, 80) ||
+    cleanText(input.categorySlug, 80) ||
+    "autre"
   const category = await getActiveDonationCategory(categoryLookup)
 
   if (!category) {
@@ -196,8 +203,9 @@ export async function createDonationCheckout(input: CheckoutInput, request: Next
     }
   }
 
-  const donorName =
-    user ? getDonationDisplayName(user) : cleanText(input.donorName, 160) || null
+  const donorName = user
+    ? getDonationDisplayName(user)
+    : cleanText(input.donorName, 160) || null
   const donorEmail = user ? user.email : cleanEmail(input.donorEmail) || null
 
   if (!user && donorEmail && !emailPattern.test(donorEmail)) {
@@ -242,10 +250,12 @@ export async function createDonationCheckout(input: CheckoutInput, request: Next
 
   const session = await stripe.checkout.sessions.create(
     {
-      mode: frequency === DonationFrequency.MONTHLY ? "subscription" : "payment",
+      mode:
+        frequency === DonationFrequency.MONTHLY ? "subscription" : "payment",
       payment_method_types: ["card"],
       locale: "fr",
-      submit_type: frequency === DonationFrequency.ONE_TIME ? "donate" : undefined,
+      submit_type:
+        frequency === DonationFrequency.ONE_TIME ? "donate" : undefined,
       customer: stripeCustomerId ?? undefined,
       customer_creation:
         !stripeCustomerId && frequency === DonationFrequency.ONE_TIME
@@ -288,7 +298,7 @@ export async function createDonationCheckout(input: CheckoutInput, request: Next
             }
           : undefined,
       metadata,
-      success_url: `${appUrl}/donate?status=success&session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${appUrl}/donate/merci?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${appUrl}/donate?status=cancel`,
     },
     { idempotencyKey },
@@ -303,7 +313,9 @@ export async function createDonationCheckout(input: CheckoutInput, request: Next
       stripeSubscriptionId: getSessionSubscriptionId(session),
       stripePaymentIntentId: getSessionPaymentIntentId(session),
       livemode: session.livemode,
-      expiresAt: session.expires_at ? new Date(session.expires_at * 1000) : null,
+      expiresAt: session.expires_at
+        ? new Date(session.expires_at * 1000)
+        : null,
     },
   })
 
@@ -324,33 +336,39 @@ export async function createDonationCheckout(input: CheckoutInput, request: Next
 }
 
 export async function getDonationCheckoutSessionStatus(sessionId: string) {
-  if (!sessionId.startsWith("cs_")) {
+  if (!isCheckoutSessionId(sessionId)) {
     return null
   }
 
-  const [checkout, session] = await Promise.all([
-    prisma.donationCheckout.findUnique({
-      where: { stripeCheckoutSessionId: sessionId },
-      include: {
-        donations: {
-          orderBy: { createdAt: "desc" },
-          take: 1,
-          select: {
-            id: true,
-            status: true,
-            amountCents: true,
-            currency: true,
-            donatedAt: true,
-            failedAt: true,
-          },
+  const checkout = await prisma.donationCheckout.findUnique({
+    where: { stripeCheckoutSessionId: sessionId },
+    include: {
+      donations: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: {
+          id: true,
+          status: true,
+          amountCents: true,
+          currency: true,
+          donatedAt: true,
+          failedAt: true,
         },
       },
-    }),
-    getStripeClient().checkout.sessions.retrieve(sessionId).catch(() => null),
-  ])
+    },
+  })
+  if (!checkout) return null
+  const session = await getStripeClient()
+    .checkout.sessions.retrieve(
+      sessionId,
+      {},
+      { timeout: 10000, maxNetworkRetries: 0 },
+    )
+    .catch(() => null)
 
   return {
-    status: session?.status ?? checkout?.status ?? null,
+    status:
+      session?.status ?? (checkout.status === "EXPIRED" ? "expired" : null),
     paymentStatus: session?.payment_status ?? null,
     amountTotal: session?.amount_total ?? checkout?.amountCents ?? null,
     currency: session?.currency ?? checkout?.currency ?? DONATION_CURRENCY,

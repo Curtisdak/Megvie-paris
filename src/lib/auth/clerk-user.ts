@@ -73,9 +73,10 @@ const getCurrentAppUserRecord = cache(async () => {
       membershipStatus: MembershipStatus.PENDING,
       profile: {
         create: {
-          displayName: [clerkUser.firstName, clerkUser.lastName]
-            .filter(Boolean)
-            .join(" ") || null,
+          displayName:
+            [clerkUser.firstName, clerkUser.lastName]
+              .filter(Boolean)
+              .join(" ") || null,
           avatarUrl: clerkUser.imageUrl,
         },
       },
@@ -117,7 +118,10 @@ export async function requirePermission(
 ) {
   const user = await requireCurrentAppUser(nextPath)
 
-  if (!hasPermission(user.role, permission)) {
+  if (
+    user.membershipStatus !== MembershipStatus.ACTIVE ||
+    !hasPermission(user.role, permission)
+  ) {
     redirect("/espace-membre")
   }
 
@@ -127,7 +131,10 @@ export async function requirePermission(
 export async function requireAdminRole(nextPath = "/admin") {
   const user = await requireCurrentAppUser(nextPath)
 
-  if (!isAdminRole(user.role)) {
+  if (
+    user.membershipStatus !== MembershipStatus.ACTIVE ||
+    !isAdminRole(user.role)
+  ) {
     redirect("/espace-membre")
   }
 

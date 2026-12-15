@@ -1,0 +1,12 @@
+.env
+.env.*
+.codex-logs/
+.codex/
+.agents/
+.aws/
+.git/
+.next/
+node_modules/
+coverage/
+*.tsbuildinfo
+npm-debug.log*

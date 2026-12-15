@@ -8,7 +8,8 @@ import {
 } from "@/lib/bible-data"
 
 export const metadata: Metadata = {
-  title: "Bible",
+  title: "Bible Louis Segond 1910 en ligne",
+  alternates: { canonical: "/bible" },
   description:
     "Lire et rechercher la Bible Louis Segond 1910 dans l'application MegVie Paris.",
 }

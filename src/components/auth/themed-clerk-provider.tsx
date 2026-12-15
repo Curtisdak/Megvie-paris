@@ -34,7 +34,15 @@ export function ThemedClerkProvider({ children }: { children: ReactNode }) {
     [resolvedTheme],
   )
   return (
-    <ClerkProvider localization={frFR} appearance={appearance}>
+    <ClerkProvider
+      localization={frFR}
+      appearance={appearance}
+      signInUrl="/connexion"
+      signUpUrl="/inscription"
+      signInFallbackRedirectUrl="/apres-connexion"
+      signUpFallbackRedirectUrl="/bienvenue"
+      afterSignOutUrl="/"
+    >
       {children}
     </ClerkProvider>
   )

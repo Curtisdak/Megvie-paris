@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { isCheckoutSessionId } from "@/lib/finance/checkout-result"
 import {
   createDonationCheckout,
   getDonationCheckoutSessionStatus,
@@ -7,23 +8,35 @@ import {
 export async function GET(request: NextRequest) {
   const sessionId = request.nextUrl.searchParams.get("session_id")
 
-  if (!sessionId) {
+  const headers = {
+    "Cache-Control": "no-store, private",
+    "X-Robots-Tag": "noindex, nofollow",
+  }
+  if (!isCheckoutSessionId(sessionId)) {
     return NextResponse.json(
       { error: "Session Stripe invalide." },
-      { status: 400 },
+      { status: 400, headers },
     )
   }
 
-  const status = await getDonationCheckoutSessionStatus(sessionId)
+  let status
+  try {
+    status = await getDonationCheckoutSessionStatus(sessionId)
+  } catch {
+    return NextResponse.json(
+      { error: "La vérification est temporairement indisponible." },
+      { status: 503, headers },
+    )
+  }
 
   if (!status) {
     return NextResponse.json(
       { error: "Session Stripe introuvable." },
-      { status: 404 },
+      { status: 404, headers },
     )
   }
 
-  return NextResponse.json(status)
+  return NextResponse.json(status, { headers })
 }
 
 export async function POST(request: NextRequest) {

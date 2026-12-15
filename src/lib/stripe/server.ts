@@ -2,9 +2,9 @@ import "server-only"
 
 import Stripe from "stripe"
 import type { NextRequest } from "next/server"
+import { resolveStripeReturnOrigin } from "./return-origin"
 
-export const STRIPE_API_VERSION: Stripe.LatestApiVersion =
-  "2025-10-29.clover"
+export const STRIPE_API_VERSION: Stripe.LatestApiVersion = "2025-10-29.clover"
 
 let stripeClient: Stripe | null = null
 
@@ -27,7 +27,9 @@ export function getStripeSecretKey() {
     !stripeSecretKey.startsWith("sk_test_") &&
     !stripeSecretKey.startsWith("sk_live_")
   ) {
-    throw new Error("STRIPE_SECRET_KEY doit commencer par sk_test_ ou sk_live_.")
+    throw new Error(
+      "STRIPE_SECRET_KEY doit commencer par sk_test_ ou sk_live_.",
+    )
   }
 
   return stripeSecretKey
@@ -75,16 +77,18 @@ export function isStripeLiveModeConfigured() {
 }
 
 export function getAppBaseUrl(request?: NextRequest) {
-  const configured =
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    request?.nextUrl.origin
-
-  if (!configured) {
-    throw new Error("NEXT_PUBLIC_SITE_URL est manquant.")
-  }
-
-  return configured.replace(/\/$/, "")
+  return resolveStripeReturnOrigin({
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    appUrl: process.env.NEXT_PUBLIC_APP_URL,
+    requestOrigin: request?.nextUrl.origin,
+    liveMode:
+      process.env.STRIPE_SECRET_KEY?.trim().startsWith("sk_live_") ?? false,
+    production:
+      process.env.VERCEL_ENV === "production" ||
+      (!process.env.VERCEL_ENV && process.env.NODE_ENV === "production"),
+    previewUrl:
+      process.env.VERCEL_ENV === "preview" ? process.env.VERCEL_URL : undefined,
+  })
 }
 
 type StripeObjectReference = string | { id?: string | null } | null | undefined

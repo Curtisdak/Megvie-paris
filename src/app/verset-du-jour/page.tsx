@@ -21,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: "Verset du jour",
+    alternates: { canonical: "/verset-du-jour" },
     description: `${verse.text} - ${verse.reference}`,
     openGraph: {
       title: "Verset du jour - MegVie Paris",

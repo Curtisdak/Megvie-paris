@@ -8,6 +8,7 @@ import { PwaProvider } from "@/components/pwa/pwa-provider"
 import { AppChrome } from "@/components/navigation/app-chrome"
 import { PageTransition } from "@/components/navigation/page-transition"
 import { MotionProvider } from "@/components/ui/motion-provider"
+import { siteUrl, siteName } from "@/lib/site"
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,13 +21,14 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  applicationName: "MegVie Paris",
+  metadataBase: new URL(siteUrl),
+  applicationName: siteName,
   title: {
     default: "MegVie Paris",
     template: "%s - MegVie Paris",
   },
   description:
-    "Eglise MegVie Paris - cultes, communaute, dons et verset du jour.",
+    "Église MegVie Paris : cultes, vie de la communauté, dons et verset du jour.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -49,7 +51,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "MegVie Paris",
     description:
-      "Cultes, communaute, dons et verset du jour avec MegVie Paris.",
+      "Cultes, communauté, dons et verset du jour avec MegVie Paris.",
     siteName: "MegVie Paris",
     type: "website",
   },

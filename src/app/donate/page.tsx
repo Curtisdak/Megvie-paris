@@ -4,8 +4,9 @@ import { listActiveDonationCategories } from "@/lib/finance/categories"
 
 export const metadata: Metadata = {
   title: "Faire un don",
+  alternates: { canonical: "/donate" },
   description:
-    "Soutenir MegVie Paris avec un don securise en ligne via Stripe.",
+    "Soutenir MegVie Paris avec un don sécurisé en ligne via Stripe.",
 }
 
 export const dynamic = "force-dynamic"

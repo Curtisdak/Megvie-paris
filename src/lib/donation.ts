@@ -2,7 +2,7 @@ import type { StaticImageData } from "next/image"
 import pictureBlay from "../../public/Media/Blé.jpeg"
 import pictureReverend from "../../public/Media/Christian Kodja.jpeg"
 import picturePrisca from "../../public/Media/Prisca Kodja.jpeg"
-import pictureYao from "../../public/Media/yao.jpg"
+
 
 export type Leader = {
   name: string
@@ -30,11 +30,6 @@ export const leaders: Leader[] = [
     name: "Christian Kodja",
     role: "Reverend",
     image: pictureReverend,
-  },
-  {
-    name: "Adrien Yao",
-    role: "Pasteur principal",
-    image: pictureYao,
   },
   {
     name: "Blay",
